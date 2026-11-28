@@ -1,13 +1,33 @@
 import { searchRadiusKm } from "./state.js";
 import { intentKeywords, intentQuery } from "./intent.js";
 
-// Google Nearby Search (New) works best with one included type per request.
-const THEME_TYPES = {
-  food: ["restaurant", "cafe", "bakery"],
-  date: ["cafe", "restaurant", "bar", "park"],
-  activities: ["park", "museum", "tourist_attraction", "gym"],
-  entertainment: ["movie_theater", "night_club", "bowling_alley", "bar"],
+// What each vibe asks Google for: two Nearby Search requests per theme, so one kind of place cannot
+// fill the whole list. "Primary" types are stricter: that must be the place's main business.
+// Food ranks by distance; the others by popularity, or the closest tiny spot beats the well-known one.
+const THEME_SEARCHES = {
+  food: [{ includedTypes: ["restaurant"] }, { includedTypes: ["cafe"] }],
+  date: [
+    {
+      includedTypes: ["cafe", "dessert_shop", "ice_cream_shop", "fine_dining_restaurant", "italian_restaurant", "wine_bar"],
+      excludedPrimaryTypes: ["coffee_shop", "internet_cafe", "fast_food_restaurant"],
+    },
+    { includedTypes: ["park", "botanical_garden", "art_gallery", "museum", "movie_theater", "aquarium"] },
+  ],
+  activities: [
+    { includedTypes: ["park", "museum", "art_gallery", "tourist_attraction", "zoo", "aquarium"] },
+    { includedPrimaryTypes: ["amusement_park", "amusement_center", "bowling_alley", "swimming_pool"] },
+  ],
+  entertainment: [
+    {
+      includedTypes: ["movie_theater", "bowling_alley", "karaoke", "video_arcade", "amusement_center", "amusement_park"],
+      excludedPrimaryTypes: ["restaurant", "cafe"],
+    },
+    { includedPrimaryTypes: ["night_club", "bar", "comedy_club", "live_music_venue"] },
+  ],
 };
+
+// Google files these under parks or attractions, but they are not somewhere to send a spontaneous trip.
+const NOT_A_STOP = new Set(["church", "place_of_worship", "hotel", "lodging", "cemetery"]);
 
 const PRICE_LABEL = {
   PRICE_LEVEL_FREE: { budget: "budget", costLabel: "Free / cheap" },
@@ -24,6 +44,7 @@ const FIELD_MASK = [
   "places.shortFormattedAddress",
   "places.location",
   "places.types",
+  "places.primaryType",
   "places.rating",
   "places.userRatingCount",
   "places.priceLevel",
@@ -101,6 +122,7 @@ function parsePlaces(data, theme, extraTags = []) {
   const seen = new Set();
   const places = [];
   for (const item of data.places || []) {
+    if (theme !== "food" && NOT_A_STOP.has(item.primaryType)) continue;
     const place = toPlace(item, theme, extraTags);
     if (!place || seen.has(place.name.toLowerCase())) continue;
     seen.add(place.name.toLowerCase());
@@ -177,14 +199,14 @@ async function searchText(state, query, key, meters) {
   );
 }
 
-async function searchNearbyByType(state, includedType, key, meters) {
+async function searchNearby(state, search, key, meters) {
   return googlePost(
     "searchNearby",
     key,
     {
-      includedTypes: [includedType],
+      ...search,
       maxResultCount: 20,
-      rankPreference: "DISTANCE",
+      rankPreference: state.theme === "food" ? "DISTANCE" : "POPULARITY",
       locationRestriction: circle(state, meters),
     },
     [],
@@ -193,12 +215,11 @@ async function searchNearbyByType(state, includedType, key, meters) {
 }
 
 async function fetchNearbyByTheme(state, key, meters) {
-  const types = (THEME_TYPES[state.theme] || THEME_TYPES.food).slice(0, 2);
+  const searches = THEME_SEARCHES[state.theme] || THEME_SEARCHES.food;
   const lists = await Promise.all(
-    types.map((type) => searchNearbyByType(state, type, key, meters).catch(() => []))
+    searches.map((search) => searchNearby(state, search, key, meters).catch(() => []))
   );
-  const merged = mergePlaces(...lists);
-  return merged;
+  return mergePlaces(...lists);
 }
 
 export async function fetchGoogleNearby(state) {
