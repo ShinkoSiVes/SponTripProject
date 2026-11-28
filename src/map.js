@@ -1,4 +1,7 @@
 const WORLD_VIEW = [20, 0];
+const PIN_ZOOM = 14;
+// Anything further out than this is too wide to show where a pin really is.
+const MIN_PIN_ZOOM = 11;
 
 let map;
 let marker;
@@ -20,9 +23,20 @@ export function initMap(containerId, { coords, radiusKm, onSelect, showCircle = 
     return;
   }
 
-  map = L.map(el, { zoomControl: true }).setView(
+  // Scrolling the page over the map scrolls the page; hold Ctrl (or pinch, or use + and -) to zoom.
+  map = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView(
     coords ? [coords.lat, coords.lng] : WORLD_VIEW,
-    coords ? 14 : 2
+    coords ? PIN_ZOOM : 2
+  );
+
+  el.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      map.setZoom(map.getZoom() + (event.deltaY < 0 ? 1 : -1));
+    },
+    { passive: false }
   );
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -87,7 +101,9 @@ export function setPin(coords, radiusKm, { showCircle = true } = {}) {
     map.removeLayer(circle);
     circle = null;
   }
-  map.panTo(latlng);
+  // A new pin on a zoomed-out map has to zoom in, not just slide across it.
+  if (map.getZoom() < MIN_PIN_ZOOM) map.setView(latlng, PIN_ZOOM, { animate: false });
+  else map.panTo(latlng);
 }
 
 export function updateCircle(coords, radiusKm) {
@@ -105,6 +121,16 @@ export function updateCircle(coords, radiusKm) {
   } else {
     circle.setLatLng([coords.lat, coords.lng]);
     circle.setRadius(meters);
+  }
+}
+
+// Shows the whole search circle, for the distance step.
+export function fitRadius() {
+  if (!map || !circle) return;
+  try {
+    map.fitBounds(circle.getBounds(), { padding: [8, 8], animate: false });
+  } catch {
+    // A hidden map has no size yet; the next refresh will fit it.
   }
 }
 

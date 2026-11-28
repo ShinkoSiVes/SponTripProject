@@ -13,7 +13,7 @@ import { intentKeywords } from "./intent.js";
 import { fetchLandmarks, loadCatalog, peekCachedLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
 import { reverseLabel, searchLocations } from "./geocode.js";
-import { initMap, setPin, updateCircle, refreshMapSize, setLandmarks, clearLandmarks, focusPlaces } from "./map.js";
+import { initMap, setPin, updateCircle, refreshMapSize, setLandmarks, clearLandmarks, focusPlaces, fitRadius } from "./map.js";
 import { groupCopyFor, groupFitsTheme, groupLabel } from "./groups.js";
 import { hasFoursquarePlaces } from "./foursquare.js";
 import { hasGooglePlaces } from "./googlePlaces.js";
@@ -657,6 +657,7 @@ function bindOnce() {
     persist();
     $("radius-value").textContent = String(radiusKm);
     if (state.coords) updateCircle(state.coords, searchRadiusKm(state));
+    fitRadius();
     scheduleLandmarkRefresh();
   });
   document.querySelectorAll("[data-budget]").forEach((btn) => {
@@ -926,7 +927,7 @@ function renderResult() {
   copy.innerHTML = `
     <div class="flex flex-col items-center text-center">
       <span class="material-symbols-outlined text-4xl text-neon-cyan" style="font-variation-settings: 'FILL' 1">celebration</span>
-      <p class="font-label-bold text-label-bold text-slate-muted uppercase tracking-widest">Matched you with your perfect event</p>
+      <p class="font-label-bold text-label-bold text-slate-muted uppercase tracking-widest">Matched you with your perfect spot</p>
       <h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg">${name}</h2>
       <p class="font-body-md text-on-surface-variant">${blurb}</p>
     </div>
@@ -973,6 +974,16 @@ function renderResult() {
   $("spin-again").onclick = spinAgain;
 }
 
+// The map's box can still be changing size just after a screen swaps in, so measure twice.
+function settleMap(frame) {
+  [50, 400].forEach((delay) =>
+    setTimeout(() => {
+      refreshMapSize();
+      frame();
+    }, delay)
+  );
+}
+
 function showResultMap() {
   const slot = $("result-map-slot");
   const mapPanel = $("map-panel");
@@ -991,10 +1002,7 @@ function showResultMap() {
   const points = [];
   if (state.coords) points.push(state.coords);
   if (place.lat != null && place.lng != null) points.push(place);
-  setTimeout(() => {
-    refreshMapSize();
-    focusPlaces(points, 16);
-  }, 50);
+  settleMap(() => focusPlaces(points, 16));
 }
 
 function renderItinerary(el, extra) {
@@ -1107,7 +1115,9 @@ function render() {
     if (state.step === STEPS.RADIUS && state.coords) {
       setPin(state.coords, searchRadiusKm(state), { showCircle: true });
     }
-    setTimeout(refreshMapSize, 50);
+    settleMap(() => {
+      if (state.step === STEPS.RADIUS) fitRadius();
+    });
     scheduleLandmarkRefresh();
   }
 
