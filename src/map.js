@@ -154,7 +154,7 @@ export function focusPlaces(points, maxZoom = 16) {
   }
 }
 
-export function setLandmarks(places, highlightId, { fit = true } = {}) {
+export function setLandmarks(places, highlightId) {
   if (!map) return;
   if (!poiLayer) poiLayer = L.layerGroup().addTo(map);
   poiLayer.clearLayers();
@@ -178,25 +178,6 @@ export function setLandmarks(places, highlightId, { fit = true } = {}) {
     dot.bindTooltip(label, { direction: "top", offset: [0, -8] });
     poiLayer.addLayer(dot);
   });
-  poiLayer.bringToFront();
-  if (marker) marker.bringToFront();
-
-  if (!fit) return;
-  const container = map.getContainer?.();
-  const mapVisible = container && container.offsetParent && container.clientWidth > 0;
-  if (marker && list.length && mapVisible) {
-    try {
-      const bounds = L.latLngBounds([marker.getLatLng()]);
-      list.forEach((place) => {
-        if (Number.isFinite(place.lat) && Number.isFinite(place.lng)) {
-          bounds.extend([place.lat, place.lng]);
-        }
-      });
-      map.fitBounds(bounds.pad(0.2), { maxZoom: 15, animate: false });
-    } catch {
-      // Don't block matching if the map is hidden or bounds are invalid.
-    }
-  }
 }
 
 export function clearLandmarks() {

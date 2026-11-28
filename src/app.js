@@ -38,7 +38,7 @@ let state = emptyState();
 
 let landmarkToken = 0;
 let landmarkTimer = null;
-let searchTimer = null;
+let lastSearchAt = 0;
 let searchToken = 0;
 let lastNearbyPlaces = [];
 let previousMatchId = null;
@@ -641,17 +641,20 @@ function bindOnce() {
     btn.addEventListener("click", () => pickTheme(btn.dataset.theme));
   });
   $("geo-btn").addEventListener("click", useMyLocation);
-  $("place-search").addEventListener("input", (e) => {
-    const query = e.target.value;
-    clearTimeout(searchTimer);
-    if (query.trim().length < 2) {
-      hidePlaceResults();
-      return;
-    }
-    searchTimer = setTimeout(() => runPlaceSearch(query), 350);
+  // OpenStreetMap's free search does not allow searching on every keystroke, so it runs on Enter.
+  $("place-search").addEventListener("input", () => {
+    searchToken += 1;
+    hidePlaceResults();
   });
   $("place-search").addEventListener("keydown", (e) => {
     if (e.key === "Escape") hidePlaceResults();
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const query = e.target.value;
+    // One search at a time, at most once a second.
+    if (query.trim().length < 2 || Date.now() - lastSearchAt < 1000) return;
+    lastSearchAt = Date.now();
+    runPlaceSearch(query);
   });
   document.addEventListener("click", (e) => {
     const box = document.querySelector(".place-search");
@@ -1005,7 +1008,7 @@ function showResultMap() {
     onSelect: null,
     showCircle: false,
   });
-  setLandmarks([place], place.id, { fit: false });
+  setLandmarks([place], place.id);
   const points = [];
   if (state.coords) points.push(state.coords);
   if (place.lat != null && place.lng != null) points.push(place);
