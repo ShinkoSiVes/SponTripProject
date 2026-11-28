@@ -172,7 +172,10 @@ export function setLandmarks(places, highlightId, { fit = true } = {}) {
     const tip = place.rating
       ? `${place.name} · ${place.rating.toFixed(1)}★`
       : place.name;
-    dot.bindTooltip(tip, { direction: "top", offset: [0, -8] });
+    // Anyone can edit OpenStreetMap names, so they are set as text and never parsed as HTML.
+    const label = document.createElement("span");
+    label.textContent = tip;
+    dot.bindTooltip(label, { direction: "top", offset: [0, -8] });
     poiLayer.addLayer(dot);
   });
   poiLayer.bringToFront();

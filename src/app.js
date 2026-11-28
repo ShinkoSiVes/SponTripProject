@@ -24,6 +24,11 @@ function nearbyProviderLabel() {
   return "OpenStreetMap";
 }
 
+// True only on a developer's machine with no key, where a setup hint is useful.
+function needsKeyHint() {
+  return import.meta.env.DEV && !hasPlacesApiKey();
+}
+
 function hasPlacesApiKey() {
   return hasGooglePlaces() || hasFoursquarePlaces();
 }
@@ -604,7 +609,7 @@ function fallbackCopy(kind) {
   if (kind === "over-budget") return "Nothing nearby fits your budget. Closest option above it:";
   if (kind === "any-nearby") return "Nothing matched every filter. Nearby option instead:";
   if (kind === "budget-flex") return "Closest fit. Prices here may go above your budget:";
-  if (kind === "empty" && !hasPlacesApiKey()) {
+  if (kind === "empty" && needsKeyHint()) {
     return "No API key is set. Live nearby search is off.";
   }
   if (kind === "skipped") return "You skipped every nearby option.";
@@ -787,7 +792,7 @@ async function autoWidenAndRematch() {
   if (locationBtn) locationBtn.disabled = true;
   if (note) note.textContent = "Searching nearby places…";
   if (status) {
-    status.textContent = hasPlacesApiKey()
+    status.textContent = !needsKeyHint()
       ? "Loading Google places…"
       : "No API key is set. Trying OpenStreetMap…";
   }
@@ -827,7 +832,7 @@ async function autoWidenAndRematch() {
     const catalog = await loadCatalog({ ...state, radiusKm: fetchRadius });
 
     if (!catalog.length) {
-      if (!hasPlacesApiKey()) {
+      if (needsKeyHint()) {
         if (note) note.textContent = "No API key is set. Live nearby search is off.";
         if (status) status.textContent = "Add a Google Places key, or try a different pin.";
       } else {
@@ -879,17 +884,18 @@ function renderResult() {
   if (!copy || !body) return;
 
   if (!place) {
-    const noKey = !hasPlacesApiKey();
+    const noKey = needsKeyHint();
     note.textContent = fallbackCopy(state.matchMeta?.fallback);
     if (mapWrap) mapWrap.classList.add("hidden");
     copy.innerHTML = "";
     const skippedOut = Boolean(skippedPlaceIds.size || skippedPlaceNames.size);
-    const emptyLead = noKey
-      ? `<p class="font-body-md text-center">No API key is set, so live nearby search is off. OpenStreetMap and the backup list could not match a place near this pin.</p>
-        <p class="font-label-sm text-label-sm text-blush-ink text-center uppercase tracking-wider">Add VITE_GOOGLE_MAPS_API_KEY in .env or Vercel, then restart / redeploy.</p>`
-      : skippedOut
-        ? `<p class="font-body-md text-center">You skipped every nearby match. Increase the radius to look farther, or select a different location.</p>`
-      : `<p class="font-body-md text-center">No place could be matched near your pin.</p>`;
+    const advice = skippedOut
+      ? "You've seen every place nearby. Try a bigger distance or a new location."
+      : "No place could be matched near your pin. Try a bigger distance or a new location.";
+    const setupHint = noKey
+      ? `<p class="font-label-sm text-label-sm text-blush-ink text-center uppercase tracking-wider">Developer note: add VITE_GOOGLE_MAPS_API_KEY to .env for live search.</p>`
+      : "";
+    const emptyLead = `<p class="font-body-md text-center">${advice}</p>${setupHint}`;
     body.innerHTML = `
       <div class="flex flex-col gap-4 items-stretch text-left">
         ${emptyLead}
@@ -934,7 +940,7 @@ function renderResult() {
     </div>
   `;
   if (mapWrap) mapWrap.classList.remove("hidden");
-  if (caption) caption.textContent = area || "Matched stop";
+  if (caption) caption.textContent = place.area || "Matched stop";
   if (badgeEl) {
     badgeEl.classList.remove("hidden");
     badgeEl.innerHTML = `<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1">${badgeIcon}</span>${badge}`;
@@ -1088,7 +1094,7 @@ function render() {
   $("budget-max").value = state.budgetMax ?? "";
   const budgetApiNote = $("budget-api-note");
   if (budgetApiNote) {
-    budgetApiNote.classList.toggle("hidden", hasPlacesApiKey());
+    budgetApiNote.classList.toggle("hidden", !needsKeyHint());
   }
   $("location-label").textContent = state.locationLabel || "No pin yet. Tap the map.";
   $("radius-location").textContent = state.locationLabel || "No pin yet";
