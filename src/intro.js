@@ -33,6 +33,16 @@ function element(className, icon) {
 function route(width, height, target) {
   const x = (n) => Math.round(width * n);
   const y = (n) => Math.round(height * n);
+  // A phone is too narrow for the loop, so the plane weaves up the whole screen instead.
+  if (height > width) {
+    return [
+      `M ${-60} ${y(0.9)}`,
+      `C ${x(0.4)} ${y(0.93)} ${x(0.86)} ${y(0.86)} ${x(0.8)} ${y(0.68)}`,
+      `C ${x(0.74)} ${y(0.52)} ${x(0.22)} ${y(0.66)} ${x(0.18)} ${y(0.48)}`,
+      `C ${x(0.12)} ${y(0.28)} ${x(0.14)} ${y(0.13)} ${x(0.48)} ${y(0.13)}`,
+      `C ${x(0.9)} ${y(0.13)} ${x(0.96)} ${y(0.36)} ${target.x} ${target.y}`,
+    ].join(" ");
+  }
   return [
     `M ${-60} ${y(0.84)}`,
     `C ${x(0.18)} ${y(0.8)} ${x(0.08)} ${y(0.2)} ${x(0.34)} ${y(0.2)}`,

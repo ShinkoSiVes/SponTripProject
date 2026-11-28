@@ -101,6 +101,10 @@
       .intro-pin.is-down { transform: translate(-50%, -50%) scale(1) rotate(-6deg); }
       .intro-logo { position: absolute; display: flex; align-items: center; justify-content: center; background: #a8e4dc; border: 2px solid #000; animation: intro-thud 0.36s cubic-bezier(0.2, 1.6, 0.4, 1) both; transition: opacity 0.25s 0.3s; }
       .intro-logo span { font-size: 60px; font-variation-settings: "FILL" 1; color: #000; }
+      @media (orientation: portrait) {
+        .intro-plane span { font-size: 44px; }
+        .intro-pin { width: 42px; height: 42px; }
+      }
       @keyframes intro-thud {
         from { transform: translate(-50%, -50%) scale(0.2) rotate(18deg); box-shadow: 0 0 0 #000; }
         to { transform: translate(-50%, -50%) scale(1) rotate(-3deg); box-shadow: 6px 6px 0 #000; }
