@@ -734,3 +734,85 @@ input[type="number"] {
     transition: none !important;
   }
 }
+
+/* Every step scrolls between the header and the buttons, so nothing can be cut off on short screens.
+   !important: Tailwind's justify and padding classes load after this file. */
+#screen-intent,
+#screen-group,
+#screen-map,
+#screen-radius,
+#screen-budget,
+#screen-result,
+#screen-loop {
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  justify-content: flex-start !important;
+}
+
+/* Auto margins centre short content, and unlike justify-content they never push the top out of reach. */
+#screen-intent > *,
+#screen-group > *,
+#screen-map > *,
+#screen-radius > *,
+#screen-budget > *,
+#screen-result > *,
+#screen-loop > * {
+  flex-shrink: 0;
+}
+
+#screen-group > :first-child,
+#screen-radius > :first-child,
+#screen-budget > :first-child,
+#screen-loop > :first-child {
+  margin-top: auto;
+}
+
+#screen-group > :last-child,
+#screen-radius > :last-child,
+#screen-budget > :last-child,
+#screen-loop > :last-child {
+  margin-bottom: auto;
+}
+
+/* The screens already stop above the footer, so they need no extra room for it. */
+#screen-intent,
+#screen-group,
+#screen-map,
+#screen-radius,
+#screen-budget {
+  padding-bottom: 20px !important;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --chrome-height: 52px;
+    --footer-height: 68px;
+  }
+
+  #chrome,
+  #chrome > div {
+    height: var(--chrome-height);
+  }
+
+  #footer > div {
+    padding: 10px 16px;
+  }
+
+  #footer button {
+    height: 46px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  #screen-group .screen-photo-strip img,
+  #screen-loop .screen-photo-strip img {
+    height: 52px;
+  }
+
+  /* A shorter map leaves room to scroll past it with a thumb. */
+  #screen-map #map-slot {
+    aspect-ratio: auto;
+    height: 38dvh;
+    min-height: 220px;
+  }
+}
