@@ -77,8 +77,71 @@
         },
       };
     </script>
+    <!-- Opening animation (src/intro.js). Styles and the skip check live here so nothing flashes first. -->
+    <script>
+      try {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches || sessionStorage.getItem("spontrip-intro-seen")) {
+          document.documentElement.classList.add("no-intro");
+        }
+      } catch (error) {}
+    </script>
+    <style>
+      #intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; }
+      .no-intro #intro { display: none; }
+      .intro-half { position: absolute; inset: 0; background: #f9f9f9; transition: transform 0.6s cubic-bezier(0.7, 0, 0.3, 1); }
+      /* Two halves that meet on a torn, zigzag edge */
+      .intro-top { clip-path: polygon(0 0, 100% 0, 100% 34%, 86% 42%, 74% 38%, 61% 50%, 49% 46%, 37% 58%, 24% 54%, 12% 66%, 0 63%); }
+      .intro-bottom { clip-path: polygon(100% 34%, 86% 42%, 74% 38%, 61% 50%, 49% 46%, 37% 58%, 24% 54%, 12% 66%, 0 63%, 0 100%, 100% 100%); }
+      #intro svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.2s; }
+      .intro-trail { fill: none; stroke: #000; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 13; }
+      .intro-plane { position: absolute; left: 0; top: 0; }
+      .intro-plane span { font-size: 52px; font-variation-settings: "FILL" 1; color: #000; display: block; }
+      .intro-pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; background: #a8e4dc; border: 2px solid #000; box-shadow: 4px 4px 0 #000; transform: translate(-50%, -50%) scale(0) rotate(-20deg); transition: transform 0.28s cubic-bezier(0.2, 1.8, 0.4, 1), opacity 0.2s; }
+      .intro-pin-warm { background: #e8b5ab; }
+      .intro-pin.is-down { transform: translate(-50%, -50%) scale(1) rotate(-6deg); }
+      .intro-logo { position: absolute; display: flex; align-items: center; justify-content: center; background: #a8e4dc; border: 2px solid #000; animation: intro-thud 0.36s cubic-bezier(0.2, 1.6, 0.4, 1) both; transition: opacity 0.25s 0.3s; }
+      .intro-logo span { font-size: 60px; font-variation-settings: "FILL" 1; color: #000; }
+      @keyframes intro-thud {
+        from { transform: translate(-50%, -50%) scale(0.2) rotate(18deg); box-shadow: 0 0 0 #000; }
+        to { transform: translate(-50%, -50%) scale(1) rotate(-3deg); box-shadow: 6px 6px 0 #000; }
+      }
+      #intro.is-tearing { cursor: default; }
+      #intro.is-tearing .intro-top { transform: translate(-8%, -105%); }
+      #intro.is-tearing .intro-bottom { transform: translate(8%, 105%); }
+      #intro.is-tearing svg, #intro.is-tearing .intro-pin, #intro.is-tearing .intro-logo { opacity: 0; }
+      /* The name and button pop in as the cover tears away */
+      .intro-arrive h1, .intro-arrive p, .intro-arrive #start-btn { animation: intro-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+      .intro-arrive p { animation-delay: 0.08s; }
+      .intro-arrive #start-btn { animation-delay: 0.16s; }
+      @keyframes intro-pop { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+
+      /* Living background on the start screen (src/backdrop.js) */
+      .shape { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); opacity: 0; animation-name: shape-life; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+      .shape i { display: block; width: 100%; height: 100%; border: 2px solid #000; background: var(--fill); box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.8); }
+      .shape-circle i, .shape-ring i { border-radius: 50%; }
+      .shape-ring i { background: transparent; box-shadow: none; border-width: 3px; }
+      .shape-diamond i { transform: rotate(45deg) scale(0.75); }
+      .shape-triangle i { border: 0; box-shadow: none; background: #000; clip-path: polygon(50% 6%, 96% 90%, 4% 90%); }
+      .shape-plus i { border: 0; box-shadow: none; background: #000; clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%); }
+      @keyframes shape-life {
+        0% { opacity: 0; scale: 0.2; translate: 0 0; rotate: 0deg; }
+        18% { opacity: 0.55; scale: 1.08; }
+        28% { scale: 1; }
+        75% { opacity: 0.45; }
+        100% { opacity: 0; scale: 0.6; translate: var(--drift-x) var(--drift-y); rotate: var(--spin); }
+      }
+      .is-alive .backdrop-circle { animation: float-circle 7s ease-in-out infinite; }
+      .is-alive .backdrop-diamond { animation: turn-diamond 18s linear infinite; }
+      @keyframes float-circle { 50% { translate: 18px 22px; scale: 1.15; } }
+      @keyframes turn-diamond { to { rotate: 360deg; } }
+    </style>
   </head>
   <body class="bg-background text-on-background min-h-[100dvh] flex flex-col font-body-md antialiased">
+    <div id="intro" aria-hidden="true">
+      <div class="intro-half intro-top"></div>
+      <div class="intro-half intro-bottom"></div>
+      <svg></svg>
+    </div>
     <div class="noise-bg"></div>
 
     <header id="chrome" class="hidden sticky top-0 z-50 bg-white border-b-2 border-black h-16">
@@ -98,11 +161,12 @@
           <img src="/themes/date-2.jpg" alt="" />
           <img src="/themes/activities-3.jpg" alt="" />
         </div>
-        <div class="absolute inset-0 z-0 opacity-10 pointer-events-none dot-grid"></div>
-        <div class="absolute top-10 left-10 w-24 h-24 border-2 border-black rounded-full opacity-20 pointer-events-none"></div>
-        <div class="absolute bottom-10 right-10 w-32 h-32 border-2 border-black rotate-45 opacity-20 pointer-events-none"></div>
+        <canvas id="backdrop-dots" class="absolute inset-0 z-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+        <div class="backdrop-circle absolute top-10 left-10 w-24 h-24 border-2 border-black rounded-full opacity-20 pointer-events-none"></div>
+        <div class="backdrop-diamond absolute bottom-10 right-10 w-32 h-32 border-2 border-black rotate-45 opacity-20 pointer-events-none"></div>
+        <div id="backdrop" class="absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
         <div class="z-10 w-full max-w-lg px-gutter flex flex-col items-center text-center">
-          <div class="mb-margin-md bg-neon-cyan p-6 inline-block border-2 border-black -rotate-3">
+          <div id="start-logo" class="mb-margin-md bg-neon-cyan p-6 inline-block border-2 border-black -rotate-3">
             <span class="material-symbols-outlined text-6xl text-border-black" style="font-variation-settings: 'FILL' 1">flight_takeoff</span>
           </div>
           <h1 class="font-headline-xl text-headline-xl text-border-black mb-unit uppercase tracking-tighter">SPONTRIP</h1>
@@ -370,5 +434,7 @@
       crossorigin=""
     ></script>
     <script type="module" src="/src/app.js"></script>
+    <script type="module" src="/src/intro.js"></script>
+    <script type="module" src="/src/backdrop.js"></script>
   </body>
 </html>
