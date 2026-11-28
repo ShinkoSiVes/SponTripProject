@@ -276,7 +276,7 @@
               <input id="place-search" class="w-full bg-white border-2 border-black p-3 font-body-md outline-none focus:border-neon-cyan" placeholder="Type a place, then press Enter" enterkeyhint="search" type="search" autocomplete="off" />
               <ul id="place-search-results" class="place-search-results hidden" role="listbox"></ul>
             </div>
-            <button id="geo-btn" class="self-stretch sm:self-start bg-white border-2 border-black px-4 py-3 font-label-bold text-label-bold shadow-[2px_2px_0_#000] hover:bg-electric-purple hover:text-on-surface whitespace-nowrap" type="button">Use my location</button>
+            <button id="geo-btn" class="self-stretch sm:self-start bg-white border-2 border-black px-4 py-3 font-label-bold text-label-bold shadow-[2px_2px_0_#000] hover:bg-electric-purple hover:text-on-surface whitespace-nowrap" type="button" aria-label="Use my location"><span class="material-symbols-outlined geo-icon" aria-hidden="true">my_location</span><span class="geo-text">Use my location</span></button>
           </div>
           <div id="map-slot" class="w-full aspect-square md:aspect-video border-2 border-black overflow-hidden bg-surface-container cursor-crosshair"></div>
           <div id="nearby-list" class="nearby-list hidden"></div>

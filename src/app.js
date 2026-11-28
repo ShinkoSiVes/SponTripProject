@@ -645,7 +645,13 @@ function bindOnce() {
   ["intent-input", "budget-max", "place-search"].forEach((id) => {
     $(id).addEventListener("focus", (e) => {
       if (!matchMedia("(pointer: coarse)").matches) return;
+      document.body.classList.add("is-typing");
       setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 350);
+    });
+    // The short delay lets a tap on something else land before the layout moves back.
+    $(id).addEventListener("blur", () => setTimeout(() => document.body.classList.remove("is-typing"), 150));
+    $(id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && id !== "place-search") e.target.blur();
     });
   });
   // OpenStreetMap's free search does not allow searching on every keystroke, so it runs on Enter.
@@ -1029,7 +1035,7 @@ function renderItinerary(el, extra) {
     return;
   }
   el.innerHTML = `<ol class="itinerary">${stops
-    .map((stop) => `<li>${escapeHtml(stop.name)} (${escapeHtml(stop.area)})</li>`)
+    .map((stop) => `<li>${escapeHtml(stop.name)}<span class="stop-area"> (${escapeHtml(stop.area)})</span></li>`)
     .join("")}</ol>`;
 }
 
@@ -1083,8 +1089,9 @@ function render() {
   if (inFunnel || state.step === STEPS.RESULT) {
     const total = INPUT_STEPS.length;
     const n = state.step === STEPS.RESULT ? total : inputIndex() + 1;
-    $("progress-label").textContent = `Step ${n} of ${total}`;
+    $("progress-label").textContent = state.step === STEPS.RESULT ? "Your match" : `Step ${n} of ${total}`;
   }
+  if (state.step === STEPS.LOOP) $("progress-label").textContent = "Your trip";
 
   if (inFunnel) {
     $("back-btn").disabled = state.step === STEPS.INTENT && state.loopCount > 0;

@@ -783,6 +783,15 @@ input[type="number"] {
   padding-bottom: 20px !important;
 }
 
+/* ---------- Phone layout ----------
+   One column, no cards inside cards, and each screen fits without scrolling where it can.
+   !important: Tailwind's utility classes load after this file. */
+@media (min-width: 641px) {
+  .geo-icon {
+    display: none !important;
+  }
+}
+
 @media (max-width: 640px) {
   :root {
     --chrome-height: 52px;
@@ -796,6 +805,7 @@ input[type="number"] {
 
   #footer > div {
     padding: 10px 16px;
+    gap: 12px;
   }
 
   #footer button {
@@ -804,46 +814,75 @@ input[type="number"] {
     padding-bottom: 0;
   }
 
-  #screen-group .screen-photo-strip img,
-  #screen-loop .screen-photo-strip img {
-    height: 52px;
+  #screen-intent,
+  #screen-group,
+  #screen-map,
+  #screen-radius,
+  #screen-budget,
+  #screen-result,
+  #screen-loop {
+    padding: 14px 16px 16px !important;
+    gap: 10px;
   }
 
-  /* A shorter map leaves room to scroll past it with a thumb. */
-  #screen-map #map-slot {
-    aspect-ratio: auto;
-    height: 38dvh;
-    min-height: 220px;
+  /* Top-aligned: every step starts in the same place under the header. */
+  #screen-group > :first-child,
+  #screen-radius > :first-child,
+  #screen-budget > :first-child,
+  #screen-loop > :first-child {
+    margin-top: 0;
   }
-}
 
-/* Phones: steps 1 and 5 are compact so their typing box is on screen without scrolling.
-   !important: Tailwind's size and spacing classes load after this file. */
-@media (max-width: 640px) {
+  .screen-photo-strip {
+    display: none !important;
+  }
+
+  /* The step's outer card goes; the screen itself is the card. */
+  #screen-intent > div,
+  #screen-budget > div,
+  #screen-group > div,
+  #screen-map > div,
+  #screen-radius > div,
+  #screen-loop > div {
+    width: 100%;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
   #screen-intent h2,
-  #screen-budget h2 {
-    font-size: 24px !important;
+  #screen-group h2,
+  #screen-map h2,
+  #screen-radius h2,
+  #screen-budget h2,
+  #screen-loop h2 {
+    font-size: 23px !important;
     line-height: 1.15 !important;
+    margin: 0 !important;
   }
 
   #screen-intent h2 + p,
-  #screen-budget h2 + p {
+  #screen-budget h2 + p,
+  #screen-group h2 ~ p {
     font-size: 14px !important;
     line-height: 1.4 !important;
     margin-top: 4px !important;
   }
 
+  /* Step 1 */
   #screen-intent .theme-grid {
     gap: 10px;
   }
 
   #screen-intent .theme-card,
   #screen-intent .theme-card-stage {
-    min-height: 92px;
+    min-height: 100px;
   }
 
   #screen-intent .theme-card.is-picked .theme-card-stage {
-    min-height: 108px;
+    min-height: 116px;
   }
 
   #screen-intent .theme-card-copy {
@@ -852,7 +891,7 @@ input[type="number"] {
 
   #screen-intent .theme-card-kicker {
     font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
   }
 
   #screen-intent .theme-card-title {
@@ -869,15 +908,134 @@ input[type="number"] {
     font-size: 16px !important;
   }
 
-  #screen-budget .screen-photo-strip {
+  /* Step 2 */
+  #group-options {
+    gap: 10px !important;
+    margin-top: 14px;
+  }
+
+  #group-options [data-group] {
+    min-height: 62px;
+    padding: 8px 14px !important;
+  }
+
+  /* Step 3 */
+  #screen-map > div {
+    gap: 10px !important;
+  }
+
+  #screen-map > div > span:first-child,
+  #screen-map > div > h2 + p {
+    display: none !important;
+  }
+
+  /* Search box and location button share one row. */
+  #screen-map > div > div:has(> .place-search) {
+    flex-direction: row !important;
+    align-items: flex-start;
+    gap: 8px !important;
+  }
+
+  #screen-map .place-search {
+    min-width: 0;
+  }
+
+  #screen-map .place-search input {
+    height: 48px;
+    font-size: 16px !important;
+  }
+
+  #geo-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 48px;
+    padding: 0 !important;
+  }
+
+  #geo-btn .geo-text {
     display: none;
   }
 
+  #screen-map #map-slot {
+    order: 1;
+    aspect-ratio: auto;
+    height: 46dvh;
+    min-height: 220px;
+    max-height: none;
+  }
+
+  /* The chosen pin sits right under the map, with the list of places after it. */
+  #screen-map > div > .border-t-2 {
+    order: 2;
+    border-top: 0 !important;
+    padding-top: 0 !important;
+    gap: 4px !important;
+  }
+
+  #screen-map > div > .border-t-2 > span:first-child {
+    display: none;
+  }
+
+  #screen-map > div > .border-t-2 > div {
+    padding: 8px 12px !important;
+  }
+
+  #screen-map #nearby-list {
+    order: 3;
+  }
+
+  #nearby-list .nearby-blurb {
+    display: none;
+  }
+
+  /* Step 4: the offset backing card and the floating tag go. */
+  #screen-radius > div > .absolute {
+    display: none;
+  }
+
+  #screen-radius > div > div:last-child {
+    margin-top: 0 !important;
+    gap: 12px !important;
+  }
+
+  #screen-radius h2 + p {
+    display: none;
+  }
+
+  #screen-radius .bg-surface.p-gutter {
+    padding: 12px !important;
+    gap: 6px !important;
+  }
+
+  #radius-value {
+    font-size: 34px !important;
+    line-height: 1 !important;
+  }
+
+  #screen-radius .bg-surface .justify-between span {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  #screen-radius #radius-location,
+  #screen-radius #radius-landmark-status {
+    font-size: 12px !important;
+    margin: 0;
+  }
+
+  #screen-radius #radius-map-slot {
+    height: clamp(200px, calc(100dvh - 390px), 380px);
+    min-height: 200px;
+  }
+
+  /* Step 5: each price level is one row, icon on the left. */
   #screen-budget .text-center.mb-margin-md {
     margin-bottom: 14px !important;
   }
 
-  /* Each price level becomes one row: icon on the left, name and range beside it. */
   #screen-budget [data-budget] {
     display: grid !important;
     grid-template-columns: auto 1fr;
@@ -904,10 +1062,154 @@ input[type="number"] {
   }
 
   #screen-budget .grid {
-    gap: 12px !important;
+    gap: 10px !important;
   }
 
   #screen-budget label {
-    margin-top: 16px !important;
+    margin-top: 14px !important;
+    font-size: 13px !important;
+  }
+
+  #screen-budget #budget-max {
+    margin-top: 6px !important;
+    padding: 10px 12px !important;
+    font-size: 16px !important;
+  }
+
+  /* Result: the directions button should be visible without scrolling. */
+  #result-card {
+    gap: 10px;
+    padding: 14px;
+    box-shadow: 4px 4px 0 #000 !important;
+  }
+
+  #result-copy > div {
+    gap: 2px;
+  }
+
+  #result-copy > div > span {
+    display: none;
+  }
+
+  #result-copy > div > p:first-of-type {
+    font-size: 11px !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  #result-copy h2 {
+    font-size: 22px !important;
+    line-height: 1.2 !important;
+    margin: 0;
+  }
+
+  #result-copy h2 + p {
+    font-size: 14px !important;
+    margin: 0;
+  }
+
+  #result-map-slot {
+    height: 160px;
+    min-height: 160px;
+  }
+
+  #result-map-slot .leaflet-control-zoom {
+    display: none;
+  }
+
+  .result-map-badge {
+    transform: scale(0.85);
+    transform-origin: top left;
+  }
+
+  #result-map-caption {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-top: 6px;
+    font-size: 12px !important;
+    line-height: 1.35;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+
+  #result-body {
+    gap: 10px;
+  }
+
+  #result-body .result-stats {
+    gap: 10px !important;
+  }
+
+  #result-body .result-stats > div {
+    padding: 8px 10px !important;
+    box-shadow: 3px 3px 0 #000 !important;
+  }
+
+  #result-body .result-stats > div > div:first-child {
+    display: none !important;
+  }
+
+  #result-body .result-stats p {
+    line-height: 1.3;
+  }
+
+  #result-body .result-stats p + p {
+    font-size: 15px !important;
+  }
+
+  #result-body > a {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    font-size: 18px !important;
+  }
+
+  #result-body #to-loop {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  /* Keep going? */
+  #screen-loop > div {
+    gap: 14px !important;
+  }
+
+  #screen-loop .itinerary li {
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+
+  #screen-loop .stop-area {
+    display: none;
+  }
+
+  #screen-loop #keep-yes,
+  #screen-loop #keep-no {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    white-space: nowrap;
+  }
+
+  /* Thank you */
+  #screen-thanks > div:first-child {
+    max-height: 150px;
+    box-shadow: 8px 8px 0 #a8e4dc !important;
+  }
+
+  #screen-thanks h2 {
+    font-size: 22px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* While the keyboard is open, its room goes to the form instead of the buttons. */
+  body.is-typing #footer {
+    display: none;
+  }
+
+  body.is-typing #screen-intent,
+  body.is-typing #screen-budget,
+  body.is-typing #screen-map {
+    min-height: calc(100dvh - var(--chrome-height)) !important;
+    height: calc(100dvh - var(--chrome-height));
   }
 }

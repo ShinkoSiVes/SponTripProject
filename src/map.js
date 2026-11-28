@@ -148,7 +148,8 @@ export function focusPlaces(points, maxZoom = 16) {
       return;
     }
     const bounds = L.latLngBounds(valid.map((p) => [p.lat, p.lng]));
-    map.fitBounds(bounds.pad(0.28), { maxZoom, animate: false });
+    // A pin is drawn above its point and the rating badge sits top-left, so leave room for both.
+    map.fitBounds(bounds, { paddingTopLeft: [64, 52], paddingBottomRight: [32, 18], maxZoom, animate: false });
   } catch {
     // Ignore invalid bounds.
   }
