@@ -641,6 +641,13 @@ function bindOnce() {
     btn.addEventListener("click", () => pickTheme(btn.dataset.theme));
   });
   $("geo-btn").addEventListener("click", useMyLocation);
+  // Phone keyboards cover the lower half, so bring a focused box back into view once the keyboard is up.
+  ["intent-input", "budget-max", "place-search"].forEach((id) => {
+    $(id).addEventListener("focus", (e) => {
+      if (!matchMedia("(pointer: coarse)").matches) return;
+      setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 350);
+    });
+  });
   // OpenStreetMap's free search does not allow searching on every keystroke, so it runs on Enter.
   $("place-search").addEventListener("input", () => {
     searchToken += 1;
