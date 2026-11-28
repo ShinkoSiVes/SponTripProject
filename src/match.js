@@ -29,13 +29,24 @@ function groupFits(place, groupSize) {
 
 const BUDGET_RANK = { budget: 1, moderate: 2, splurge: 3 };
 
+// Pesos per person: budget is up to 200, moderate 201 to 500, splurge 501 and above.
+export function tierForPesos(pesos) {
+  if (pesos <= 200) return "budget";
+  if (pesos <= 500) return "moderate";
+  return "splurge";
+}
+
+const hasPesoCap = (budgetMax) => budgetMax != null && Number.isFinite(budgetMax) && budgetMax > 0;
+
 function budgetFits(place, budget, budgetMax) {
   // Unknown live prices are allowed so coverage stays high.
   if (place.costPhp == null && !place.budget) return true;
 
-  if (budgetMax != null && Number.isFinite(budgetMax) && place.costPhp != null) {
+  if (hasPesoCap(budgetMax)) {
     // Soft peso cap: prefer under max, allow up to +25% as stretch.
-    return place.costPhp <= budgetMax * 1.25;
+    if (place.costPhp != null) return place.costPhp <= budgetMax * 1.25;
+    // Live places only come with a price level, so compare levels instead.
+    return !place.budget || BUDGET_RANK[place.budget] <= BUDGET_RANK[tierForPesos(budgetMax)];
   }
 
   if (!budget) return true;
@@ -49,10 +60,13 @@ function budgetFits(place, budget, budgetMax) {
 
 function budgetScore(place, budget, budgetMax) {
   // Higher score = closer to what the user asked for.
-  if (budgetMax != null && Number.isFinite(budgetMax) && place.costPhp != null) {
-    if (place.costPhp <= budgetMax) return 2;
-    if (place.costPhp <= budgetMax * 1.25) return 1;
-    return 0;
+  if (hasPesoCap(budgetMax)) {
+    if (place.costPhp != null) {
+      if (place.costPhp <= budgetMax) return 2;
+      return place.costPhp <= budgetMax * 1.25 ? 1 : 0;
+    }
+    if (!place.budget) return 1;
+    return BUDGET_RANK[place.budget] <= BUDGET_RANK[tierForPesos(budgetMax)] ? 2 : 0;
   }
   if (!budget || !place.budget) return 1;
   const preferred = BUDGET_RANK[budget] || 1;
@@ -141,14 +155,21 @@ export function findMatch(state, catalog = PLACES, exclude = {}) {
   );
 
   if (exact.length) {
-    const stretch = exact[0].budgetHits === 1;
+    // Only say "above your budget" when the price is actually known.
+    const stretch = exact[0].budgetHits === 1 && Boolean(exact[0].budget || exact[0].costPhp != null);
     return withSpinPool(exact, stretch ? "budget-flex" : null);
   }
 
   const loose = scored.filter((p) => p.theme === state.theme && withinRadius(p, radius * 2));
 
+  const affordable = loose.filter((p) => budgetFits(p, state.budget, state.budgetMax));
+
+  if (affordable.length) {
+    return withSpinPool(affordable, "widened");
+  }
+
   if (loose.length) {
-    return withSpinPool(loose, "widened");
+    return withSpinPool(loose, "over-budget");
   }
 
   const anyNearby = scored.filter((p) => withinRadius(p, radius * 3));

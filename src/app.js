@@ -600,7 +600,8 @@ function directionsUrl(place) {
 }
 
 function fallbackCopy(kind) {
-  if (kind === "widened") return "Nothing sat inside your radius. Closest same-theme stop nearby:";
+  if (kind === "widened") return "Nothing matched inside your radius. Closest same-theme stop nearby:";
+  if (kind === "over-budget") return "Nothing nearby fits your budget. Closest option above it:";
   if (kind === "any-nearby") return "Nothing matched every filter. Nearby option instead:";
   if (kind === "budget-flex") return "Closest fit was one step above your budget pick:";
   if (kind === "empty" && !hasPlacesApiKey()) {
