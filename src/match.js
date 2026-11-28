@@ -40,12 +40,14 @@ const hasPesoCap = (budgetMax) => budgetMax != null && Number.isFinite(budgetMax
 
 function budgetFits(place, budget, budgetMax) {
   // Unknown live prices are allowed so coverage stays high.
-  if (place.costPhp == null && !place.budget) return true;
+  if (place.costPhp == null && !place.budget && place.priceFrom == null) return true;
 
   if (hasPesoCap(budgetMax)) {
     // Soft peso cap: prefer under max, allow up to +25% as stretch.
     if (place.costPhp != null) return place.costPhp <= budgetMax * 1.25;
-    // Live places only come with a price level, so compare levels instead.
+    // A live place with a price range fits if its cheapest end is under the cap.
+    if (place.priceFrom != null) return place.priceFrom < budgetMax;
+    // Otherwise there is only a price level, so compare levels.
     return !place.budget || BUDGET_RANK[place.budget] <= BUDGET_RANK[tierForPesos(budgetMax)];
   }
 
@@ -64,6 +66,11 @@ function budgetScore(place, budget, budgetMax) {
     if (place.costPhp != null) {
       if (place.costPhp <= budgetMax) return 2;
       return place.costPhp <= budgetMax * 1.25 ? 1 : 0;
+    }
+    // Best when the whole range is inside the cap, next best when only part of it is.
+    if (place.priceFrom != null) {
+      if (place.priceTo != null && place.priceTo <= budgetMax) return 2;
+      return place.priceFrom < budgetMax ? 1 : 0;
     }
     if (!place.budget) return 1;
     return BUDGET_RANK[place.budget] <= BUDGET_RANK[tierForPesos(budgetMax)] ? 2 : 0;
@@ -156,7 +163,7 @@ export function findMatch(state, catalog = PLACES, exclude = {}) {
 
   if (exact.length) {
     // Only say "above your budget" when the price is actually known.
-    const stretch = exact[0].budgetHits === 1 && Boolean(exact[0].budget || exact[0].costPhp != null);
+    const stretch = exact[0].budgetHits === 1 && Boolean(exact[0].budget || exact[0].costPhp != null || exact[0].priceFrom != null);
     return withSpinPool(exact, stretch ? "budget-flex" : null);
   }
 

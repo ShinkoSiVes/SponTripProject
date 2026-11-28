@@ -27,7 +27,26 @@ const FIELD_MASK = [
   "places.rating",
   "places.userRatingCount",
   "places.priceLevel",
+  // Same price tier as priceLevel, so asking for it does not raise the cost of a search.
+  "places.priceRange",
 ].join(",");
+
+// Google's peso range for a place. "to" is null for open-ended ranges such as "1,000 and up".
+export function pesoRange(priceRange) {
+  const { startPrice, endPrice } = priceRange || {};
+  if (startPrice?.currencyCode !== "PHP") return null;
+  const from = Number(startPrice.units || 0);
+  const to = endPrice?.units ? Number(endPrice.units) : null;
+  if (!Number.isFinite(from)) return null;
+  return { from, to };
+}
+
+export function pesoLabel({ from, to }) {
+  const peso = (n) => `₱${n.toLocaleString("en-PH")}`;
+  if (to == null) return `${peso(from)} and up each`;
+  if (from <= 1) return `Up to ${peso(to)} each`;
+  return `${peso(from)}–${to.toLocaleString("en-PH")} each`;
+}
 
 function apiKey() {
   return (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "").trim();
@@ -45,8 +64,9 @@ function toPlace(item, theme, extraTags = []) {
 
   const price = PRICE_LABEL[item.priceLevel] || {
     budget: null,
-    costLabel: "Check on the spot",
+    costLabel: "Price not listed",
   };
+  const range = pesoRange(item.priceRange);
   const kinds = (item.types || []).filter(
     (t) => !t.includes("point_of_interest") && !t.includes("establishment")
   );
@@ -62,7 +82,9 @@ function toPlace(item, theme, extraTags = []) {
     lng,
     budget: price.budget,
     costPhp: null,
-    costLabel: price.costLabel,
+    priceFrom: range?.from ?? null,
+    priceTo: range?.to ?? null,
+    costLabel: range ? pesoLabel(range) : price.costLabel,
     rating: typeof item.rating === "number" ? item.rating : null,
     ratingCount: item.userRatingCount || 0,
     group: "any",
